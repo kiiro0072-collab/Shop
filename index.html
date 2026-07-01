@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>メニューサイト</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/gh/jbochi/google-translate-api@latest/index.min.js"></script>
+</head>
+<body>
+    <header class="header">
+        <nav class="nav">
+            <h1>メニューサイト</h1>
+            <div class="nav-right">
+                <button class="nav-item" id="headerCallStaffBtn" ><span id="callStaffText">店員呼び出し</span></button>
+                <div class="nav-language">
+                    <button class="nav-item language-btn" id="languageBtn">
+                        <img src="https://t.pimg.jp/113/108/821/1/113108821.jpg" alt="Language" style="width: 24px; height: 24px; vertical-align: middle;">
+                    </button>
+                    <div class="language-menu" id="languageMenu">
+                        <a href="#" class="language-option" data-lang="ja">日本語-漢字</a>
+                        <a href="#" class="language-option" data-lang="ja-hiragana">にほんご-ひらがな</a>
+                        <a href="#" class="language-option" data-lang="en">English</a>
+                    </div>
+                </div>
+                <a href="#" class="nav-item admin-btn" id="adminBtn">管理者用</a>
+            </div>
+        </nav>
+    </header>
+    <main class="container">
+        <!-- カテゴリセクション -->
+        <section class="featured-section">
+            <div class="category-showcase" id="categoryShowcase">
+                <!-- カテゴリがここに動的に挿入されます -->
+            </div>
+        </section>
+        <!-- メニューグリッド -->
+        <section class="menu-section">
+            <h2 style="border-radius: 5px;;">メニュー　一覧</h2>
+            <div id="menuByCategory">
+                <!-- カテゴリごとのメニューがここに表示されます -->
+            </div>
+        </section>
+    </main>
+    <p>効果音：効果音ラボ</p>
+    <!-- 注文パネル -->
+    <div id="orderPanel" class="order-panel" style="height:650px; margin-top: 5%;">
+        <div class="order-panel-content">
+            <button class="order-panel-close" id="closeOrderPanel">&times;</button>
+            <div class="order-panel-header">
+                <img id="orderItemImage" src="" alt="商品画像" class="order-item-image">
+                <h2 id="orderItemName"></h2>
+            </div>
+            <div class="order-panel-details">
+                <p><strong id="descriptionLabel">説明:</strong> <span id="orderItemDescription"></span></p>
+                <p><strong id="priceLabel">価格:</strong> <span id="orderItemPrice"></span></p>
+            </div>
+            <div class="order-panel-quantity">
+                <label for="orderQuantity">数量:</label>
+                <input type="number" id="orderQuantity" value="1" min="1">
+            </div>
+            <div class="order-panel-actions">
+                <button class="btn btn-primary" id="orderBtn">注文する</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 決済完了表示（一時的） -->
+    <div id="paymentCompletedMessage" class="payment-completed-message">
+        <div class="payment-completed-content">
+            <button class="close-btn" id="closePaymentCompletedBtn">&times;</button>
+            <h2 id="paymentCompletedText">決済完了</h2>
+        </div>
+    </div>
+    <div id="paymentComplete" class="payment-complete">
+        <div class="payment-complete-content">
+            <h2 id="paymentWaitingMessage">商品を受け取るまで<br>お待ちください</h2>
+            <p id="orderConfirmMessage"></p>
+            <div class="payment-complete-actions">
+                <button class="btn btn-primary" id="callStaffBtnPayment">店員呼び出し</button>
+                <button class="btn btn-primary" id="closePaymentWithPasswordBtn">決済完了</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 画面閉じるパスワード認証モーダル -->
+    <div id="closePaymentPasswordModal" class="modal">
+        <div class="modal-content modal-edit">
+            <div class="modal-header">
+                <h2>決済を完了する</h2>
+            </div>
+            <div class="order-confirm-message">
+                <p><strong>決済を完了するには店員にパスワードを入れてもらってください</strong></p>
+            </div>
+            <div class="form-group">
+                <label for="closePaymentPassword">パスワード</label>
+                <input type="password" id="closePaymentPassword" autocomplete="off" placeholder="テンキーを使用" readonly>
+            </div>
+            
+            <!-- 画面閉じる用テンキーUI -->
+            <div class="numpad-container">
+                <div class="numpad">
+                    <button type="button" class="numpad-btn" data-num="1">1</button>
+                    <button type="button" class="numpad-btn" data-num="2">2</button>
+                    <button type="button" class="numpad-btn" data-num="3">3</button>
+                    <button type="button" class="numpad-btn" data-num="4">4</button>
+                    <button type="button" class="numpad-btn" data-num="5">5</button>
+                    <button type="button" class="numpad-btn" data-num="6">6</button>
+                    <button type="button" class="numpad-btn" data-num="7">7</button>
+                    <button type="button" class="numpad-btn" data-num="8">8</button>
+                    <button type="button" class="numpad-btn" data-num="9">9</button>
+                    <button type="button" class="numpad-btn numpad-empty"></button>
+                    <button type="button" class="numpad-btn" data-num="0">0</button>
+                    <button type="button" class="numpad-btn numpad-delete" id="closePaymentNumpadDelete"><span class="numpad-delete-text">削除</span></button>
+                </div>
+            </div>
+            
+            <div class="form-actions">
+                <button class="btn btn-primary" id="confirmClosePaymentBtn">確定</button>
+                <button class="btn btn-danger" id="cancelClosePaymentBtn">キャンセル</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 店員到着画面 -->
+    <div id="staffArrivalModal" class="modal">
+        <div class="modal-content">
+            <h2 id="staffWaitingMessage">店員が来るまで<br>お待ちください</h2>
+            <button class="btn btn-primary" id="staffArrivedBtn">店員が到着しました</button>
+        </div>
+    </div>
+
+    <!-- 管理者テンキー認証モーダル -->
+    <div id="passwordModal" class="modal">
+        <div class="modal-content modal-edit">
+            <div class="modal-header">
+                <h2>管理者ログイン</h2>
+                <button class="close-btn" id="closePasswordModal">&times;</button>
+            </div>
+            <form id="passwordForm" class="admin-form">
+                <div class="form-group">
+                    <label for="adminPassword">パスワードを入力</label>
+                    <input type="password" id="adminPassword" autocomplete="off" placeholder="テンキーを使用" readonly>
+                </div>
+                
+                <!-- オリジナルテンキーUI -->
+                <div class="numpad-container">
+                    <div class="numpad">
+                        <button type="button" class="numpad-btn" data-num="1">1</button>
+                        <button type="button" class="numpad-btn" data-num="2">2</button>
+                        <button type="button" class="numpad-btn" data-num="3">3</button>
+                        <button type="button" class="numpad-btn" data-num="4">4</button>
+                        <button type="button" class="numpad-btn" data-num="5">5</button>
+                        <button type="button" class="numpad-btn" data-num="6">6</button>
+                        <button type="button" class="numpad-btn" data-num="7">7</button>
+                        <button type="button" class="numpad-btn" data-num="8">8</button>
+                        <button type="button" class="numpad-btn" data-num="9">9</button>
+                        <button type="button" class="numpad-btn numpad-empty"></button>
+                        <button type="button" class="numpad-btn" data-num="0">0</button>
+                        <button type="button" class="numpad-btn numpad-delete" id="numpadDelete"><span class="numpad-delete-text">削除</span></button>
+                    </div>
+                </div>
+                
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary" id="adminPasswordSubmit">ログイン</button>
+                    <button type="button" class="btn btn-danger" id="cancelPasswordBtn">キャンセル</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 管理者用モーダル -->
+    <div id="adminModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>メニュー管理</h2>
+                <button class="close-btn" id="closeAdminModal">&times;</button>
+            </div>
+
+            <div class="admin-tabs">
+                <button class="admin-tab-btn active" data-tab="menu-list">メニュー一覧</button>
+                <button class="admin-tab-btn" data-tab="add-menu">メニュー追加</button>
+                <button class="admin-tab-btn" data-tab="manage-category">カテゴリ管理</button>
+                <button class="admin-tab-btn" data-tab="settings">設定</button>
+            </div>
+
+            <!-- メニュー一覧タブ -->
+            <div id="menu-list" class="admin-tab-content active">
+                <h3>メニュー一覧</h3>
+                <div class="menu-list-container" id="menuListContainer">
+                    <!-- メニュー一覧がここに表示されます -->
+                </div>
+                <button class="btn btn-danger" id="deleteAllMenusBtn" style="margin-top: 15px; width: 100%;">すべてのメニューを削除</button>
+            </div>
+
+            <!-- メニュー追加タブ -->
+            <div id="add-menu" class="admin-tab-content">
+                <h3>新しいメニューを追加</h3>
+                <form id="addMenuForm" class="admin-form">
+                    <div class="form-group">
+                        <label for="newMenuName">メニュー名</label>
+                        <input type="text" id="newMenuName" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="newMenuNameHiragana">メニュー名（ひらがな）</label>
+                        <input type="text" id="newMenuNameHiragana">
+                    </div>
+                    <div class="form-group">
+                        <label for="newMenuCategory">カテゴリ</label>
+                        <select id="newMenuCategory" required>
+                            <option value="">選択してください</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="newMenuDescription">説明</label>
+                        <textarea id="newMenuDescription" rows="3"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label for="newMenuDescriptionHiragana">説明（ひらがな）</label>
+                        <textarea id="newMenuDescriptionHiragana" rows="3"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label for="newMenuPrice">価格</label>
+                        <input type="text" id="newMenuPrice" required>
+                    </div>
+                    <div class="form-group">
+                        <label>画像</label>
+                        <div class="image-upload-area" id="newMenuImageUpload">
+                            <div class="upload-placeholder">
+                                <p>画像をドラッグ＆ドロップ</p>
+                                <p>または</p>
+                                <input type="file" id="newMenuImageFile" accept="image/*" hidden>
+                                <a href="#" class="upload-link">ファイルを選択</a>
+                            </div>
+                            <img id="newMenuImagePreview" class="image-preview" style="display: none;">
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary">追加</button>
+                </form>
+            </div>
+
+            <!-- カテゴリ管理タブ -->
+            <div id="manage-category" class="admin-tab-content">
+                <h3>カテゴリ管理</h3>
+                <div class="category-management">
+                    <div class="add-category">
+                        <h4>新しいカテゴリを追加</h4>
+                        <form id="addCategoryForm">
+                            <div class="form-group">
+                                <label for="newCategoryKey">カテゴリID</label>
+                                <input type="text" id="newCategoryKey" placeholder="例: new_category" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="newCategoryName">カテゴリ名</label>
+                                <input type="text" id="newCategoryName" placeholder="例: サンドイッチ" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="newCategoryNameHiragana">カテゴリ名（ひらがな）</label>
+                                <input type="text" id="newCategoryNameHiragana" placeholder="例: さんどいっち">
+                            </div>
+                            <div class="form-group">
+                                <label for="newCategoryDescription">説明</label>
+                                <textarea id="newCategoryDescription" rows="3" placeholder="カテゴリの説明"></textarea>
+                            </div>
+                            <div class="form-group">
+                                <label for="newCategoryDescriptionHiragana">説明（ひらがな）</label>
+                                <textarea id="newCategoryDescriptionHiragana" rows="3" placeholder="カテゴリの説明（ひらがな）"></textarea>
+                            </div>
+                            <div class="form-group">
+                                <label for="newCategoryDescriptionEnglish">説明（英語）</label>
+                                <textarea id="newCategoryDescriptionEnglish" rows="3" placeholder="Category description (English)"></textarea>
+                            </div>
+                            <div class="form-group">
+                                <label>画像</label>
+                                <div class="image-upload-area" id="newCategoryImageUpload">
+                                    <div class="upload-placeholder">
+                                        <p>画像をドラッグ＆ドロップ</p>
+                                        <p>または</p>
+                                        <input type="file" id="newCategoryImageFile" accept="image/*" hidden>
+                                        <a href="#" class="upload-link">ファイルを選択</a>
+                                    </div>
+                                    <img id="newCategoryImagePreview" class="image-preview" style="display: none;">
+                                </div>
+                            </div>
+                            <button type="submit" class="btn btn-primary">追加</button>
+                        </form>
+                    </div>
+
+                    <div class="category-list">
+                        <h4>既存カテゴリ</h4>
+                        <div id="categoryListContainer">
+                            <!-- カテゴリ一覧がここに表示されます -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 設定タブ -->
+            <div id="settings" class="admin-tab-content">
+                <h3>設定</h3>
+                
+                <!-- タイトル変更 -->
+                <div style="margin-bottom: 30px;">
+                    <h4>タイトル変更</h4>
+                    <form id="changeTitleForm" class="admin-form">
+                        <div class="form-group">
+                            <label for="newTitle">新しいタイトル</label>
+                            <input type="text" id="newTitle" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary">タイトルを変更</button>
+                    </form>
+                </div>
+
+                <!-- ファイル保存・読み込み -->
+                <div>
+                    <h4>ファイル操作</h4>
+                    <div style="display: flex; gap: 10px; margin-top: 10px;">
+                        <button class="btn btn-primary" id="saveFileBtn">ファイル保存</button>
+                        <input type="file" id="loadFileInput" accept=".zip,.json" style="display: none;">
+                        <button class="btn btn-primary" id="loadFileBtn">ファイル読み込み</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- カテゴリ編集モーダル -->
+    <div id="editCategoryModal" class="modal">
+        <div class="modal-content modal-edit">
+            <div class="modal-header">
+                <h2>カテゴリ編集</h2>
+                <button class="close-btn" id="closeEditCategoryModal">&times;</button>
+            </div>
+            <form id="editCategoryForm" class="admin-form">
+                <div class="form-group">
+                    <label for="editCategoryName">カテゴリ名</label>
+                    <input type="text" id="editCategoryName" required>
+                </div>
+                <div class="form-group">
+                    <label for="editCategoryNameHiragana">カテゴリ名（ひらがな）</label>
+                    <input type="text" id="editCategoryNameHiragana">
+                </div>
+                <div class="form-group">
+                    <label for="editCategoryDescription">説明</label>
+                    <textarea id="editCategoryDescription" rows="3"></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="editCategoryDescriptionHiragana">説明（ひらがな）</label>
+                    <textarea id="editCategoryDescriptionHiragana" rows="3"></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="editCategoryDescriptionEnglish">説明（英語）</label>
+                    <textarea id="editCategoryDescriptionEnglish" rows="3"></textarea>
+                </div>
+                <div class="form-group">
+                    <label>画像</label>
+                    <div class="image-upload-area" id="editCategoryImageUpload">
+                        <div class="upload-placeholder">
+                            <p>画像をドラッグ＆ドロップ</p>
+                            <p>または</p>
+                            <input type="file" id="editCategoryImageFile" accept="image/*" hidden>
+                            <a href="#" class="upload-link">ファイルを選択</a>
+                        </div>
+                        <img id="editCategoryImagePreview" class="image-preview">
+                    </div>
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary">保存</button>
+                    <button type="button" class="btn btn-danger" id="deleteCategoryBtn">削除</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 編集モーダル -->
+    <div id="editModal" class="modal">
+        <div class="modal-content modal-edit">
+            <div class="modal-header">
+                <h2>メニュー編集</h2>
+                <button class="close-btn" id="closeEditModal">&times;</button>
+            </div>
+            <form id="editMenuForm" class="admin-form">
+                <div class="form-group">
+                    <label for="editMenuName">メニュー名</label>
+                    <input type="text" id="editMenuName" required>
+                </div>
+                <div class="form-group">
+                    <label for="editMenuNameHiragana">メニュー名（ひらがな）</label>
+                    <input type="text" id="editMenuNameHiragana">
+                </div>
+                <div class="form-group">
+                    <label for="editMenuCategory">カテゴリ</label>
+                    <select id="editMenuCategory" required></select>
+                </div>
+                <div class="form-group">
+                    <label for="editMenuDescription">説明</label>
+                    <textarea id="editMenuDescription" rows="3"></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="editMenuDescriptionHiragana">説明（ひらがな）</label>
+                    <textarea id="editMenuDescriptionHiragana" rows="3"></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="editMenuPrice">価格</label>
+                    <input type="text" id="editMenuPrice" required>
+                </div>
+                <div class="form-group">
+                    <label>画像</label>
+                    <div class="image-upload-area" id="editMenuImageUpload">
+                        <div class="upload-placeholder">
+                            <p>画像をドラッグ＆ドロップ</p>
+                            <p>または</p>
+                            <input type="file" id="editMenuImageFile" accept="image/*" hidden>
+                            <a href="#" class="upload-link">ファイルを選択</a>
+                        </div>
+                        <img id="editImagePreview" class="image-preview">
+                    </div>
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary">保存</button>
+                    <button type="button" class="btn btn-danger" id="deleteMenuBtn">削除</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 翻訳注意モーダル -->
+    <div id="translationWarningModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Translation Notice</h2>
+            </div>
+            <p>This language setting was translated using Google Translate, so there may be some mistranslations.</p>
+            <div class="form-actions">
+                <button class="btn btn-primary" id="closeTranslationWarning">OK</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ファイル名入力モーダル -->
+    <div id="fileNameModal" class="modal">
+        <div class="modal-content modal-edit">
+            <div class="modal-header">
+                <h2 id="fileNameModalTitle">ファイル名を入力</h2>
+                <button class="close-btn" id="closeFileNameModal">&times;</button>
+            </div>
+            <form id="fileNameForm" class="admin-form">
+                <div class="form-group">
+                    <label for="fileNameInput">ファイル名</label>
+                    <div style="display: flex; gap: 5px;">
+                        <input type="text" id="fileNameInput" value="menu_data" required>
+                        <span style="line-height: 38px;">.zip</span>
+                    </div>
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary">保存</button>
+                    <button type="button" class="btn btn-danger" id="cancelFileNameBtn">キャンセル</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.0/umd/index.min.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>
