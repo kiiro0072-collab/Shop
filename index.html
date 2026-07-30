@@ -38,6 +38,12 @@
                 <div class="slideshow-dots" id="slideshowDots"></div>
             </div>
         </section>
+        <!-- カテゴリ言語切替 -->
+        <div class="cat-lang-row" id="catLangRow">
+            <button class="cat-lang-btn" data-lang="ja" style="background: #4a90d9; color: #fff; border: none; padding: 10px 24px; border-radius: 28px; cursor: pointer; font-size: 18px; font-weight: bold;">🇯🇵 日本語-漢字</button>
+            <button class="cat-lang-btn" data-lang="ja-hiragana" style="background: #e0e0e0; color: #333; border: none; padding: 10px 24px; border-radius: 28px; cursor: pointer; font-size: 18px;">🇯🇵 にほんご-ひらがな</button>
+            <button class="cat-lang-btn" data-lang="en" style="background: #e0e0e0; color: #333; border: none; padding: 10px 24px; border-radius: 28px; cursor: pointer; font-size: 18px;">🇺🇸 English</button>
+        </div>
         <!-- カテゴリセクション -->
         <section class="featured-section">
             <div class="category-showcase" id="categoryShowcase">
@@ -489,8 +495,11 @@
                 <h2>Translation Notice</h2>
             </div>
             <p>This language setting was translated using Google Translate, so there may be some mistranslations.</p>
-            <div class="form-actions">
+            <p style="margin-top: 8px; font-size: 13px; color: #888;">この言語設定はGoogle翻訳を使用して翻訳されているため、誤訳が含まれている可能性があります。</p>
+            <div class="form-actions" style="flex-wrap: wrap; gap: 8px;">
                 <button class="btn btn-primary" id="closeTranslationWarning">OK</button>
+                <button class="btn btn-edit" id="translationBackToJa">🇯🇵 日本語に戻る</button>
+                <button class="btn btn-edit" id="translationToHiragana">🇯🇵 ひらがな表示にする</button>
             </div>
         </div>
     </div>

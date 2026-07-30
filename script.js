@@ -279,7 +279,30 @@ document.addEventListener('DOMContentLoaded', () => {
     setupNavigation();
     setupAdminPanel();
     setupGoTopButton();
+    setupCategoryLangButtons();
 });
+
+function updateCategoryLangBtnStyles() {
+    document.querySelectorAll('.cat-lang-btn').forEach(b => {
+        const active = b.dataset.lang === currentLanguage;
+        b.style.background = active ? '#4a90d9' : '#e0e0e0';
+        b.style.color = active ? '#fff' : '#333';
+        b.style.fontWeight = active ? 'bold' : 'normal';
+    });
+}
+
+function setupCategoryLangButtons() {
+    updateCategoryLangBtnStyles();
+    const row = document.getElementById('catLangRow');
+    if (row) {
+        row.addEventListener('click', (e) => {
+            const btn = e.target.closest('.cat-lang-btn');
+            if (!btn) return;
+            const lang = btn.dataset.lang;
+            if (lang && lang !== currentLanguage) changeLanguage(lang);
+        });
+    }
+}
 
 function setupGoTopButton() {
     const btn = document.createElement('button');
@@ -2300,12 +2323,26 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
     
-    // 翻訳注意モーダルのOKボタン
+    // 翻訳注意モーダル
     const closeTranslationWarning = document.getElementById('closeTranslationWarning');
     if (closeTranslationWarning) {
         closeTranslationWarning.addEventListener('click', () => {
             document.getElementById('translationWarningModal').classList.remove('active');
             new Audio("./sound/決定ボタンを押す1.mp3").play();
+        });
+    }
+    const translationBackToJa = document.getElementById('translationBackToJa');
+    if (translationBackToJa) {
+        translationBackToJa.addEventListener('click', () => {
+            document.getElementById('translationWarningModal').classList.remove('active');
+            changeLanguage('ja');
+        });
+    }
+    const translationToHiragana = document.getElementById('translationToHiragana');
+    if (translationToHiragana) {
+        translationToHiragana.addEventListener('click', () => {
+            document.getElementById('translationWarningModal').classList.remove('active');
+            changeLanguage('ja-hiragana');
         });
     }
     
@@ -2531,19 +2568,19 @@ function renderSlideList() {
 
 // 言語を変更
 function changeLanguage(lang) {
-    new Audio("./sound/決定ボタンを押す31.mp3").play();
-    currentLanguage = lang;
-    localStorage.setItem('selectedLanguage', lang);
-    
-    // ページを再度レンダリング
-    renderCategoryShowcase();
-    renderMenuItems('all');
-    updateUIText();
-    
-    // Englishを選択したときは毎回確認モーダルを表示
-    if (lang === 'en') {
-         new Audio("./sound/警告音1.mp3").play();
-        document.getElementById('translationWarningModal').classList.add('active');
+    try {
+        currentLanguage = lang;
+        try { localStorage.setItem('selectedLanguage', lang); } catch(e) { console.error('localStorage error:', e); }
+        renderCategoryShowcase();
+        renderMenuItems('all');
+        updateUIText();
+        updateCategoryLangBtnStyles();
+        if (lang === 'en') {
+            const modal = document.getElementById('translationWarningModal');
+            if (modal) modal.classList.add('active');
+        }
+    } catch(e) {
+        console.error('changeLanguage error:', e);
     }
 }
 
