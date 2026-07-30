@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>店員用マニュアル</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Arial', sans-serif; background: #f8f9fa; color: #333; padding: 40px; }
+        .container { max-width: 900px; margin: 0 auto; }
+        h1 { font-size: 32px; border-bottom: 4px solid #ff6b6b; padding-bottom: 10px; margin-bottom: 30px; }
+        h2 { font-size: 22px; color: #ff6b6b; margin: 30px 0 15px; border-left: 4px solid #ff6b6b; padding-left: 12px; }
+        h3 { font-size: 18px; margin: 20px 0 10px; }
+        p, li { font-size: 15px; line-height: 1.8; }
+        ul, ol { padding-left: 25px; margin: 10px 0; }
+        li { margin-bottom: 5px; }
+        .card { background: #fff; border-radius: 12px; padding: 25px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); margin-bottom: 20px; }
+        .badge { display: inline-block; background: #ff6b6b; color: #fff; font-size: 12px; padding: 2px 10px; border-radius: 10px; margin-right: 6px; }
+        .badge.green { background: #2ecc71; }
+        .badge.orange { background: #e67e22; }
+        .badge.blue { background: #3498db; }
+        kbd { background: #eee; border: 1px solid #ccc; border-radius: 4px; padding: 2px 6px; font-size: 13px; }
+        .note { background: #fff8e1; border-left: 4px solid #f39c12; padding: 12px 16px; margin: 15px 0; border-radius: 4px; font-size: 14px; }
+        table { width: 100%; border-collapse: collapse; margin: 15px 0; }
+        th, td { border: 1px solid #ddd; padding: 10px 12px; text-align: left; font-size: 14px; }
+        th { background: #ff6b6b; color: #fff; }
+        tr:nth-child(even) { background: #f9f9f9; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>📋 店員用マニュアル</h1>
+
+    <div class="card">
+        <h2>1. 注文受付〜決済の流れ</h2>
+        <ol>
+            <li>お客様がメニューを選び「注文する」をタップ</li>
+            <li>チケット画面が表示される（受付番号 A-XXX）</li>
+            <li>お客様がその画面を店員に見せてくる</li>
+            <li>商品を提供し、会計を済ませる</li>
+            <li>店員が「決済完了」ボタンを押す</li>
+            <li>パスワード（<kbd>3638</kbd>）を入力して確定</li>
+        </ol>
+        <div class="note">決済完了までが1セットです。パスワードを入力するまでは「決済はまだ完了してません」状態です。</div>
+    </div>
+
+    <div class="card">
+        <h2>2. パスワード一覧</h2>
+        <table>
+            <tr><th>用途</th><th>パスワード</th></tr>
+            <tr><td>決済完了（店員用）</td><td><kbd>3638</kbd></td></tr>
+            <tr><td>管理画面ログイン</td><td><kbd>3638</kbd></td></tr>
+        </table>
+        <p>※ 同じパスワードです。必要に応じて <code>script.js</code> の <code>DEFAULT_ADMIN_PASSWORD</code> で変更できます。</p>
+    </div>
+
+    <div class="card">
+        <h2>3. 管理画面の使い方</h2>
+        <p>画面右上の「管理者用」→ パスワード入力 → 管理画面が開きます。</p>
+        <h3>3-1. メニュー一覧</h3>
+        <ul>
+            <li>登録済みメニューの確認、編集・削除ができます</li>
+            <li>「すべてのメニューを削除」で初期化も可能</li>
+        </ul>
+        <h3>3-2. メニュー追加</h3>
+        <ul>
+            <li>メニュー名（漢字 / ひらがな）、カテゴリ、説明、価格、画像を入力</li>
+            <li>画像はファイル選択またはドラッグ&ドロップでアップロード</li>
+            <li>追加時に自動で英訳されます（MyMemory API）</li>
+        </ul>
+        <h3>3-3. カテゴリ管理</h3>
+        <ul>
+            <li>カテゴリの追加・編集・削除ができます</li>
+            <li>カテゴリIDは英数字（例: <code>new_category</code>）</li>
+            <li>カテゴリ削除はそのカテゴリのメニューが0件の場合のみ可能</li>
+        </ul>
+        <h3>3-4. 設定</h3>
+        <ul>
+            <li><strong>タイトル変更</strong> — サイト上部のタイトルを変更</li>
+            <li><strong>ファイル保存</strong> — メニュー・カテゴリ・画像をZIPでエクスポート</li>
+            <li><strong>ファイル読み込み</strong> — 保存したZIPまたはJSONをインポート</li>
+        </ul>
+    </div>
+
+    <div class="card">
+        <h2>4. 言語切り替え</h2>
+        <ul>
+            <li>🌐 アイコンをクリック → 日本語 / ひらがな / English に切替</li>
+            <li>メニュー名・説明・カテゴリ名が各言語で表示されます</li>
+            <li>English選択時は翻訳に関する注意モーダルが表示されます</li>
+        </ul>
+    </div>
+
+    <div class="card">
+        <h2>5. 店員呼び出し</h2>
+        <ul>
+            <li>お客様が「店員呼び出し」ボタンを押すとピンポーン音が鳴ります</li>
+            <li>2秒おきに繰り返し鳴り続けます</li>
+            <li>「店員が到着しました」を押すと音が止まります</li>
+        </ul>
+    </div>
+
+    <div class="card">
+        <h2>6. 注意事項</h2>
+        <ul>
+            <li>データはブラウザの <strong>localStorage</strong> に保存されます。ブラウザのキャッシュを消すとデータも消えます</li>
+            <li>定期的に「設定 → ファイル保存」でバックアップを推奨します</li>
+            <li>テンキーは長押し防止のロック（150ms）がかかっています</li>
+            <li>パスワードを4桁入力すると自動で判定されます</li>
+        </ul>
+    </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>売上管理</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <header class="header">
+        <nav class="nav">
+            <h1 id="pageTitle">売上管理</h1>
+            <div class="nav-right">
+                <a href="index.html" class="nav-item" style="background-color: #333; color: #fff;">← メニューに戻る</a>
+            </div>
+        </nav>
+    </header>
+
+    <main class="container">
+        <section class="sales-section">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px;">
+                <h2 id="salesTitle">売上個数</h2>
+                <button class="btn btn-danger" id="resetSalesBtn" style="background-color: #d32f2f;">リセット</button>
+            </div>
+
+            <!-- 売上統計 -->
+            <div id="salesStats" style="background-color: #fff3cd; border: 2px solid #ffc107; border-radius: 8px; padding: 20px; margin-bottom: 30px; text-align: center;">
+                <p style="font-size: 14px; color: #666; margin: 0;">合計売上</p>
+                <p id="totalSalesCount" style="font-size: 48px; font-weight: bold; color: #ff6b6b; margin: 10px 0 0 0;">0個</p>
+            </div>
+
+            <!-- ランキング（棒グラフ） -->
+            <div style="background-color: #fff; border: 2px solid #ff6b6b; border-radius: 12px; padding: 25px; margin-bottom: 30px;">
+                <h3 id="rankingTitle" style="margin: 0 0 20px 0; color: #ff6b6b;">🏆 売上ランキング</h3>
+                <div id="rankingContainer" style="display: flex; flex-direction: column; gap: 12px;">
+                    <!-- 棒グラフがここに表示されます -->
+                </div>
+            </div>
+
+            <!-- 仕入管理セクション -->
+            <div style="background-color: #e8f4f8; border: 2px solid #0099cc; border-radius: 8px; padding: 20px; margin-bottom: 30px;">
+                <h3 id="inventoryTitle" style="margin: 0 0 15px 0; color: #0099cc;">仕入管理</h3>
+                <div id="inventoryContainer" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px;">
+                    <!-- 仕入管理がここに表示されます -->
+                </div>
+            </div>
+
+            <!-- 売上一覧 -->
+            <div id="salesContainer" style="display: flex; flex-direction: column; gap: 15px;">
+                <!-- 売上情報がここに表示されます -->
+            </div>
+        </section>
+    </main>
+
+    <p style="text-align: center; color: #999; margin-top: 40px;">効果音：効果音ラボ</p>
+
+    <script src="script.js"></script>
+    <script>
+        // 仕入在庫データ
+        let inventoryData = {};
+
+        // sales.html固有の処理
+        document.addEventListener('DOMContentLoaded', () => {
+            // 売上データを読み込み
+            loadSalesData();
+            // 仕入在庫を読み込み
+            loadInventoryData();
+            // 売上を表示
+            renderSalesDataPage();
+            // ランキングを表示
+            renderRanking();
+            // 仕入管理を表示
+            renderInventorySection();
+            // UIテキストを更新
+            updateSalesPageUI();
+        });
+
+        // 仕入在庫を保存
+        function saveInventoryData() {
+            localStorage.setItem('inventoryData', JSON.stringify(inventoryData));
+        }
+
+        // 仕入在庫を読み込み
+        function loadInventoryData() {
+            const saved = localStorage.getItem('inventoryData');
+            if (saved) {
+                inventoryData = JSON.parse(saved);
+            }
+        }
+
+        // 仕入数を増加
+        function increaseInventory(itemName) {
+            if (!inventoryData[itemName]) {
+                inventoryData[itemName] = 0;
+            }
+            inventoryData[itemName]++;
+            saveInventoryData();
+            renderInventorySection();
+        }
+
+        // 仕入数を減少
+        function decreaseInventory(itemName) {
+            if (inventoryData[itemName] && inventoryData[itemName] > 0) {
+                inventoryData[itemName]--;
+                saveInventoryData();
+                renderInventorySection();
+            }
+        }
+
+        // 仕入管理セクションを表示
+        function renderInventorySection() {
+            const container = document.getElementById('inventoryContainer');
+            if (!container) return;
+            
+            container.innerHTML = '';
+            
+            // 売上データのあるすべてのアイテムについて表示
+            Object.entries(salesData).forEach(([name, saleData]) => {
+                const inventory = inventoryData[name] || 0;
+                const sold = saleData.quantity;
+                const remaining = inventory - sold;
+                const menuItem = menuItems.find(m => m.name === name);
+                
+                let displayName = name;
+                if (currentLanguage === 'en') {
+                    displayName = menuItem?.nameEnglish || name;
+                } else if (currentLanguage === 'ja-hiragana') {
+                    displayName = menuItem?.nameHiragana || name;
+                }
+                
+                const div = document.createElement('div');
+                div.style.cssText = 'padding: 15px; background-color: #fff; border: 1px solid #0099cc; border-radius: 6px; text-align: center;';
+                
+                // 在庫が足りない場合は赤色
+                const remainingColor = remaining < 0 ? '#d32f2f' : remaining === 0 ? '#ff9800' : '#4caf50';
+                
+                div.innerHTML = `
+                    <p style="margin: 0 0 10px 0; font-weight: bold; font-size: 14px;">${displayName}</p>
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                        <span style="font-size: 12px; color: #666;">仕入: ${inventory}個</span>
+                        <span style="font-size: 12px; color: #666;">売上: ${sold}個</span>
+                    </div>
+                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px;">
+                        <button onclick="decreaseInventory('${name}')" style="background-color: #ff9800; color: #fff; border: none; padding: 5px 10px; border-radius: 4px; cursor: pointer; font-size: 14px; font-weight: bold;">▼</button>
+                        <div style="flex: 1; text-align: center;">
+                            <span style="font-size: 12px; color: #666;">残</span>
+                            <p style="margin: 5px 0 0 0; font-size: 20px; font-weight: bold; color: ${remainingColor};">${remaining}個</p>
+                        </div>
+                        <button onclick="increaseInventory('${name}')" style="background-color: #4caf50; color: #fff; border: none; padding: 5px 10px; border-radius: 4px; cursor: pointer; font-size: 14px; font-weight: bold;">▲</button>
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        // ランキング（棒グラフ）を表示
+        function renderRanking() {
+            const container = document.getElementById('rankingContainer');
+            if (!container) return;
+            container.innerHTML = '';
+
+            const entries = Object.entries(salesData);
+            if (entries.length === 0) {
+                container.innerHTML = '<p style="color: #999; text-align: center; padding: 20px;">売上データがありません</p>';
+                return;
+            }
+
+            const sorted = entries.sort((a, b) => b[1].quantity - a[1].quantity);
+            const maxQty = sorted[0][1].quantity || 1;
+
+            sorted.forEach(([name, data], index) => {
+                const menuItem = menuItems.find(m => m.name === name);
+                let displayName = name;
+                if (currentLanguage === 'en') {
+                    displayName = menuItem?.nameEnglish || name;
+                } else if (currentLanguage === 'ja-hiragana') {
+                    displayName = menuItem?.nameHiragana || name;
+                }
+
+                const pct = (data.quantity / maxQty) * 100;
+                const medal = index === 0 ? '🥇' : index === 1 ? '🥈' : index === 2 ? '🥉' : `${index + 1}.`;
+                const barColor = index === 0 ? '#ff6b6b' : index === 1 ? '#f39c12' : index === 2 ? '#3498db' : '#95a5a6';
+
+                const row = document.createElement('div');
+                row.style.cssText = 'display: flex; align-items: center; gap: 10px;';
+                row.innerHTML = `
+                    <span style="min-width: 32px; font-size: 16px; text-align: center;">${medal}</span>
+                    <span style="min-width: 120px; font-size: 14px; font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${displayName}</span>
+                    <div style="flex: 1; height: 28px; background: #f0f0f0; border-radius: 14px; overflow: hidden; position: relative;">
+                        <div style="width: ${pct}%; height: 100%; background: ${barColor}; border-radius: 14px; transition: width 0.5s ease; display: flex; align-items: center; justify-content: flex-end; padding-right: 8px; min-width: 40px;">
+                            <span style="color: #fff; font-weight: bold; font-size: 13px;">${data.quantity}個</span>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(row);
+            });
+        }
+
+        // sales.html用の売上表示関数
+        function renderSalesDataPage() {
+            const container = document.getElementById('salesContainer');
+            if (!container) return;
+            
+            container.innerHTML = '';
+            
+            // 売上がない場合
+            if (Object.keys(salesData).length === 0) {
+                container.innerHTML = '<p style="color: #999; text-align: center; padding: 40px;">売上データがありません</p>';
+                document.getElementById('totalSalesCount').textContent = '0個';
+                return;
+            }
+            
+            // 売上をソート（個数が多い順）
+            const sorted = Object.entries(salesData).sort((a, b) => b[1].quantity - a[1].quantity);
+            
+            let totalQuantity = 0;
+            
+            // グリッドレイアウト用コンテナ
+            const gridContainer = document.createElement('div');
+            gridContainer.style.cssText = 'display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px;';
+            
+            sorted.forEach(([name, data]) => {
+                totalQuantity += data.quantity;
+                
+                // メニュー商品の情報を取得
+                const menuItem = menuItems.find(m => m.name === name);
+                
+                let displayName = name;
+                if (currentLanguage === 'en') {
+                    displayName = menuItem?.nameEnglish || name;
+                } else if (currentLanguage === 'ja-hiragana') {
+                    displayName = menuItem?.nameHiragana || name;
+                }
+                
+                const productImage = menuItem?.image || 'https://tsurimaru.jp/wp-content/uploads/2022/10/96eba2c4efdc4c2457ba1a83afaf47b6.png';
+                
+                const div = document.createElement('div');
+                div.style.cssText = 'display: flex; flex-direction: column; align-items: center; padding: 20px; background-color: #f9f9f9; border: 1px solid #ddd; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.05);';
+                
+                div.innerHTML = `
+                    <img src="${productImage}" alt="${displayName}" style="width: 120px; height: 120px; object-fit: cover; border-radius: 8px; border: 1px solid #ddd; margin-bottom: 15px;">
+                    <h3 style="margin: 0 0 5px 0; font-size: 16px; color: #333; text-align: center;">${displayName}</h3>
+                    <p style="margin: 0 0 8px 0; font-size: 13px; color: #666; text-align: center;">${menuItem?.price || 'N/A'}</p>
+                    <p style="margin: 0 0 15px 0; font-size: 12px; color: #999; text-align: center; line-height: 1.4;">${menuItem?.description || ''}</p>
+                    <span style="background-color: #ff6b6b; color: #fff; padding: 8px 16px; border-radius: 20px; font-weight: bold; font-size: 18px;">${data.quantity}個</span>
+                `;
+                gridContainer.appendChild(div);
+            });
+            
+            container.appendChild(gridContainer);
+            
+            // 合計を更新
+            document.getElementById('totalSalesCount').textContent = totalQuantity + '個';
+        }
+
+        // sales.html用のUI更新関数
+        function updateSalesPageUI() {
+            const trans = translations[currentLanguage] || translations.ja;
+            
+            // ページタイトルを更新
+            const pageTitle = document.getElementById('pageTitle');
+            if (pageTitle) {
+                pageTitle.textContent = trans.sales || '売上管理';
+            }
+            
+            // セクションタイトルを更新
+            const salesTitle = document.getElementById('salesTitle');
+            if (salesTitle) {
+                salesTitle.textContent = trans.sales_count || '売上個数';
+            }
+            
+            // リセットボタンを更新
+            const resetBtn = document.getElementById('resetSalesBtn');
+            if (resetBtn) {
+                resetBtn.textContent = trans.reset || 'リセット';
+            }
+        }
+
+        // 言語変更時に表示を更新
+        const originalChangeLanguage = window.changeLanguage;
+        window.changeLanguage = function(lang) {
+            if (originalChangeLanguage) {
+                originalChangeLanguage(lang);
+            }
+            renderSalesDataPage();
+            renderRanking();
+            updateSalesPageUI();
+        };
+
+        // リセットボタンのイベントリスナー
+        document.addEventListener('DOMContentLoaded', () => {
+            const resetBtn = document.getElementById('resetSalesBtn');
+            if (resetBtn) {
+                resetBtn.addEventListener('click', () => {
+                    if (confirm('売上データをリセットしますか？')) {
+                        salesData = {};
+                        saveSalesData();
+                        renderSalesDataPage();
+                        alert('売上データがリセットされました！');
+                    }
+                });
+            }
+        });
+    </script>
+</body>
+</html>

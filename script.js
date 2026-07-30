@@ -208,18 +208,90 @@ const categoryNames = new Proxy(categoryData, {
     }
 });
 
+// 売上データ
+let salesData = {};
+
+function loadSalesData() {
+    try {
+        const saved = localStorage.getItem('salesData');
+        if (saved) salesData = JSON.parse(saved);
+    } catch (e) { console.error('Failed to load sales data:', e); }
+}
+
+function saveSalesData() {
+    try { localStorage.setItem('salesData', JSON.stringify(salesData)); }
+    catch (e) { console.error('Failed to save sales data:', e); }
+}
+
+function recordSale(item, quantity) {
+    const key = item.name;
+    if (!salesData[key]) {
+        salesData[key] = { quantity: 0, totalPrice: 0 };
+    }
+    salesData[key].quantity += quantity;
+    const price = parseInt(item.price.replace(/[^0-9]/g, '')) || 0;
+    salesData[key].totalPrice += price * quantity;
+    saveSalesData();
+}
+
+// 総来場者数
+let totalVisitors = 0;
+
+function loadTotalVisitors() {
+    try {
+        const saved = localStorage.getItem('totalVisitors');
+        if (saved) totalVisitors = parseInt(saved) || 0;
+    } catch (e) { console.error('Failed to load totalVisitors:', e); }
+}
+
+function saveTotalVisitors() {
+    try { localStorage.setItem('totalVisitors', totalVisitors); }
+    catch (e) { console.error('Failed to save totalVisitors:', e); }
+    updateVisitorDisplay();
+}
+
+function updateVisitorDisplay() {
+    const el = document.getElementById('visitorCount');
+    if (el) el.textContent = totalVisitors;
+    updateTotalSalesDisplay();
+}
+
+function updateTotalSalesDisplay() {
+    const el = document.getElementById('totalSalesDisplay');
+    if (!el) return;
+    const total = Object.values(salesData).reduce((sum, d) => sum + (d.totalPrice || 0), 0);
+    el.textContent = '¥' + total.toLocaleString();
+}
+
 // ページ読み込み時の処理
 document.addEventListener('DOMContentLoaded', () => {
     // 最初に localStorage から読み込み
     loadMenusFromStorage();
     loadCategoriesFromStorage();
+    loadSalesData();
+    updateTotalSalesDisplay();
+    loadTotalVisitors();
+    initSlideData();
     
     // その後、UIをレンダリング
     renderCategoryShowcase();
     renderMenuItems('all');
     setupNavigation();
     setupAdminPanel();
+    setupGoTopButton();
 });
+
+function setupGoTopButton() {
+    const btn = document.createElement('button');
+    btn.className = 'go-top-btn';
+    btn.innerHTML = '&#9650;';
+    btn.setAttribute('aria-label', '上に戻る');
+    btn.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+    document.body.appendChild(btn);
+    window.addEventListener('scroll', () => {
+        btn.classList.toggle('show', window.scrollY > window.innerHeight * 0.5);
+    });
+}
 
 // ナビゲーションのセットアップ
 function setupNavigation() {
@@ -435,140 +507,75 @@ let adminBarcodeReader = null;
 let isButtonLocked = false;
 let buttonLockTimer = null;
 
+function lockBtn(btn, ms = 150) {
+    btn.dataset.locked = '1';
+    setTimeout(() => { btn.dataset.locked = ''; }, ms);
+}
+function isLocked(btn) { return btn.dataset.locked === '1'; }
+
 function setupNumpad() {
     const adminPasswordInput = document.getElementById('adminPassword');
     const numpadBtns = document.querySelectorAll('.numpad-btn[data-num]');
     const numpadDelete = document.getElementById('numpadDelete');
     
-    // 数字ボタンの処理 - 長押し防止
     numpadBtns.forEach(btn => {
         btn.addEventListener('mousedown', (e) => {
             e.preventDefault();
-            if (isButtonLocked) return;
-            
-            isButtonLocked = true;
+            if (isLocked(btn)) return;
+            lockBtn(btn);
             const num = btn.getAttribute('data-num');
             adminPasswordInput.value += num;
-            
-            // 音を再生（オプション）
-            try {
-                new Audio("./sound/決定ボタンを押す31.mp3").play();
-            } catch (error) {
-                console.warn('Audio play failed:', error);
-            }
-            
-            // ボタンを無効化して視覚的なフィードバック
+            try { new Audio("./sound/決定ボタンを押す31.mp3").play(); } catch (error) { console.warn('Audio play failed:', error); }
             btn.style.opacity = '0.6';
-            
-            // 一定時間後にロック解除
-            buttonLockTimer = setTimeout(() => {
-                isButtonLocked = false;
-                btn.style.opacity = '1';
-            }, 300);
+            clearTimeout(buttonLockTimer);
+            buttonLockTimer = setTimeout(() => btn.style.opacity = '1', 80);
         });
-        
-        btn.addEventListener('mouseup', (e) => {
-            e.preventDefault();
-            btn.style.opacity = '1';
-        });
-        
-        btn.addEventListener('mouseleave', (e) => {
-            e.preventDefault();
-            btn.style.opacity = '1';
-        });
-        
-        // タッチデバイス対応
+        btn.addEventListener('mouseup', (e) => { e.preventDefault(); btn.style.opacity = '1'; });
+        btn.addEventListener('mouseleave', (e) => { e.preventDefault(); btn.style.opacity = '1'; });
         btn.addEventListener('touchstart', (e) => {
             e.preventDefault();
-            if (isButtonLocked) return;
-            
-            isButtonLocked = true;
+            if (isLocked(btn)) return;
+            lockBtn(btn);
             const num = btn.getAttribute('data-num');
             adminPasswordInput.value += num;
-            
-            try {
-                new Audio("./sound/決定ボタンを押す31.mp3").play()
-            } catch (error) {
-                console.warn('Audio play failed:', error);
-            }
-            
+            try { new Audio("./sound/決定ボタンを押す31.mp3").play() } catch (error) { console.warn('Audio play failed:', error); }
             btn.style.opacity = '0.6';
-            
-            buttonLockTimer = setTimeout(() => {
-                isButtonLocked = false;
-                btn.style.opacity = '1';
-            }, 300);
+            clearTimeout(buttonLockTimer);
+            buttonLockTimer = setTimeout(() => btn.style.opacity = '1', 80);
         });
-        
-        btn.addEventListener('touchend', (e) => {
-            e.preventDefault();
-            btn.style.opacity = '1';
-        });
+        btn.addEventListener('touchend', (e) => { e.preventDefault(); btn.style.opacity = '1'; });
     });
     
-    // 削除ボタンの処理
     if (numpadDelete) {
         numpadDelete.addEventListener('mousedown', (e) => {
             e.preventDefault();
-            if (isButtonLocked) return;
-            
-            isButtonLocked = true;
+            if (isLocked(numpadDelete)) return;
+            lockBtn(numpadDelete);
             const currentValue = adminPasswordInput.value;
             if (currentValue.length > 0) {
                 adminPasswordInput.value = currentValue.slice(0, -1);
-                try {
-                    cheaksound3.play();
-                } catch (error) {
-                    console.warn('Audio play failed:', error);
-                }
+                try { cheaksound3.play(); } catch (error) { console.warn('Audio play failed:', error); }
             }
-            
             numpadDelete.style.opacity = '0.6';
-            
-            buttonLockTimer = setTimeout(() => {
-                isButtonLocked = false;
-                numpadDelete.style.opacity = '1';
-            }, 300);
+            clearTimeout(buttonLockTimer);
+            buttonLockTimer = setTimeout(() => numpadDelete.style.opacity = '1', 80);
         });
-        
-        numpadDelete.addEventListener('mouseup', (e) => {
-            e.preventDefault();
-            numpadDelete.style.opacity = '1';
-        });
-        
-        numpadDelete.addEventListener('mouseleave', (e) => {
-            e.preventDefault();
-            numpadDelete.style.opacity = '1';
-        });
-        
-        // タッチデバイス対応
+        numpadDelete.addEventListener('mouseup', (e) => { e.preventDefault(); numpadDelete.style.opacity = '1'; });
+        numpadDelete.addEventListener('mouseleave', (e) => { e.preventDefault(); numpadDelete.style.opacity = '1'; });
         numpadDelete.addEventListener('touchstart', (e) => {
             e.preventDefault();
-            if (isButtonLocked) return;
-            
-            isButtonLocked = true;
+            if (isLocked(numpadDelete)) return;
+            lockBtn(numpadDelete);
             const currentValue = adminPasswordInput.value;
             if (currentValue.length > 0) {
                 adminPasswordInput.value = currentValue.slice(0, -1);
-                try {
-                    new Audio("./sound/決定ボタンを押す31.mp3").play();
-                } catch (error) {
-                    console.warn('Audio play failed:', error);
-                }
+                try { new Audio("./sound/決定ボタンを押す31.mp3").play(); } catch (error) { console.warn('Audio play failed:', error); }
             }
-            
             numpadDelete.style.opacity = '0.6';
-            
-            buttonLockTimer = setTimeout(() => {
-                isButtonLocked = false;
-                numpadDelete.style.opacity = '1';
-            }, 300);
+            clearTimeout(buttonLockTimer);
+            buttonLockTimer = setTimeout(() => numpadDelete.style.opacity = '1', 80);
         });
-        
-        numpadDelete.addEventListener('touchend', (e) => {
-            e.preventDefault();
-            numpadDelete.style.opacity = '1';
-        });
+        numpadDelete.addEventListener('touchend', (e) => { e.preventDefault(); numpadDelete.style.opacity = '1'; });
     }
 }
 
@@ -1031,8 +1038,147 @@ function addNewMenu() {
     alert('メニューが追加されました！');
 }
 
+// スライドショー管理
+let slideData = [];
+
+function initSlideData() {
+    try {
+        const saved = localStorage.getItem('slideData');
+        if (saved) {
+            slideData = JSON.parse(saved);
+        } else {
+            // 初回: カテゴリから自動生成
+            slideData = [];
+            Object.entries(categoryData).forEach(([key, data]) => {
+                if (key === 'all') return;
+                slideData.push({
+                    categoryKey: key,
+                    title: data.name || '',
+                    subtitle: data.description || '',
+                    image: data.image || DEFAULT_IMAGE
+                });
+            });
+            saveSlideData();
+        }
+    } catch (e) { slideData = []; }
+}
+
+function saveSlideData() {
+    try { localStorage.setItem('slideData', JSON.stringify(slideData)); }
+    catch (e) { console.error('Failed to save slideData:', e); }
+}
+
+// スライドショーを表示
+let slideshowTimer = null;
+
+function renderSlideshow() {
+    const track = document.getElementById('slideshowTrack');
+    const dots = document.getElementById('slideshowDots');
+    if (!track) return;
+
+    let slides = [];
+
+    if (slideData.length > 0) {
+        slides = slideData.map((s, i) => {
+            let name = s.title || '';
+            let desc = s.subtitle || '';
+            let image = s.image || DEFAULT_IMAGE;
+            // カテゴリ連携されている場合、言語切替を反映
+            if (s.categoryKey && categoryData[s.categoryKey]) {
+                const cat = categoryData[s.categoryKey];
+                if (currentLanguage === 'en') {
+                    name = cat.nameEnglish || cat.name || name;
+                    desc = cat.descriptionEnglish || cat.description || desc;
+                } else if (currentLanguage === 'ja-hiragana') {
+                    name = cat.nameHiragana || cat.name || name;
+                    desc = cat.descriptionHiragana || cat.description || desc;
+                } else {
+                    name = cat.name || name;
+                    desc = cat.description || desc;
+                }
+                image = cat.image || image;
+            }
+            return { name, description: desc, image, key: 'slide_' + i };
+        });
+    } else {
+        // フォールバック
+        Object.entries(categoryData).forEach(([key, data]) => {
+            if (key === 'all') return;
+            let displayName, displayDesc;
+            if (currentLanguage === 'en') {
+                displayName = data.nameEnglish || data.name;
+                displayDesc = data.descriptionEnglish || data.description || '';
+            } else if (currentLanguage === 'ja-hiragana') {
+                displayName = data.nameHiragana || data.name;
+                displayDesc = data.descriptionHiragana || data.description || '';
+            } else {
+                displayName = data.name;
+                displayDesc = data.description || '';
+            }
+            const image = data.image || DEFAULT_IMAGE;
+            slides.push({ name: displayName, description: displayDesc, image, key });
+        });
+    }
+
+    if (slides.length === 0) return;
+    // 最初のスライドを最後にも追加（ループ用）
+    const extended = [...slides, slides[0]];
+
+    track.innerHTML = extended.map((s, i) => `
+        <div class="slideshow-slide" style="background-image: url('${s.image}');" data-key="${s.key}">
+            <h2>${s.name}</h2>
+            ${s.description ? `<p>${s.description}</p>` : ''}
+        </div>
+    `).join('');
+
+    dots.innerHTML = slides.map((_, i) =>
+        `<div class="slideshow-dot${i === 0 ? ' active' : ''}" data-index="${i}"></div>`
+    ).join('');
+
+    let current = 0;
+    const total = slides.length;
+
+    function goTo(index) {
+        current = index;
+        track.style.transform = `translateX(-${current * 100}%)`;
+        document.querySelectorAll('.slideshow-dot').forEach((d, i) => {
+            d.classList.toggle('active', i === current);
+        });
+    }
+
+    function next() {
+        if (current >= total) {
+            track.style.transition = 'none';
+            goTo(0);
+            requestAnimationFrame(() => {
+                track.style.transition = 'transform 0.6s ease-in-out';
+                current = 1;
+                track.style.transform = `translateX(-${current * 100}%)`;
+                document.querySelectorAll('.slideshow-dot').forEach((d, i) => {
+                    d.classList.toggle('active', i === 0);
+                });
+            });
+        } else {
+            goTo(current + 1);
+        }
+    }
+
+    if (slideshowTimer) clearInterval(slideshowTimer);
+    slideshowTimer = setInterval(next, 4000);
+
+    // ドットクリック
+    dots.addEventListener('click', (e) => {
+        const dot = e.target.closest('.slideshow-dot');
+        if (!dot) return;
+        clearInterval(slideshowTimer);
+        goTo(parseInt(dot.dataset.index));
+        slideshowTimer = setInterval(next, 4000);
+    });
+}
+
 // カテゴリショーケースを表示
 function renderCategoryShowcase() {
+    renderSlideshow();
     const showcaseContainer = document.getElementById('categoryShowcase');
     if (!showcaseContainer) return;
     
@@ -1418,6 +1564,13 @@ function setupImageUpload(uploadAreaId, fileInputId, previewId) {
     const preview = document.getElementById(previewId);
     const uploadLink = uploadArea.querySelector('.upload-link');
 
+    // 領域全体をクリックでファイル選択
+    uploadArea.addEventListener('click', (e) => {
+        if (e.target !== uploadLink && !e.target.closest('.upload-link')) {
+            fileInput.click();
+        }
+    });
+
     // ファイル選択リンクをクリック
     uploadLink.addEventListener('click', (e) => {
         e.preventDefault();
@@ -1432,7 +1585,7 @@ function setupImageUpload(uploadAreaId, fileInputId, previewId) {
         }
     });
 
-    // ドラッグ＆ドロップ
+    // ドラッグ&ドロップ
     uploadArea.addEventListener('dragover', (e) => {
         e.preventDefault();
         uploadArea.classList.add('dragover');
@@ -1668,10 +1821,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const closePaymentWithPasswordBtn = document.getElementById('closePaymentWithPasswordBtn');
     if (closePaymentWithPasswordBtn) {
         closePaymentWithPasswordBtn.addEventListener('click', () => {
-            // パスワード認証モーダルを表示
             document.getElementById('closePaymentPasswordModal').classList.add('active');
             document.getElementById('closePaymentPassword').value = '';
-            setupClosePaymentNumpad();
         });
     }
     
@@ -1744,23 +1895,20 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
     }
+
+        setupClosePaymentNumpad();
 });
 
 // 注文を処理
 function processOrder(item, quantity) {
-    // 注文パネルを閉じる
     closeOrderPanel();
-    
-    // 音声を再生（管理者画面で設定した音があれば）
-    //playNotificationSound();
-    
-    // 現在の注文情報を保存
     currentOrder = { item, quantity };
     
-    // 注文確認メッセージを更新
-    updateOrderConfirmMessage();
+    // ランダムな受付番号を生成 (A-001 ~ A-999)
+    const num = Math.floor(Math.random() * 999) + 1;
+    const ticketNum = 'A-' + String(num).padStart(3, '0');
+    document.getElementById('ticketNumber').textContent = ticketNum;
     
-    // 決済完了画面を表示
     cheaksound5.play()
     document.getElementById('paymentComplete').classList.add('active');
 }
@@ -1792,145 +1940,47 @@ function setupClosePaymentNumpad() {
     const closePaymentNumpadBtns = document.querySelectorAll('#closePaymentPasswordModal .numpad-btn[data-num]');
     const closePaymentNumpadDelete = document.getElementById('closePaymentNumpadDelete');
     
-    // 数字ボタンの処理 - 長押し防止
+    function pressKey(btn, e) {
+        e.preventDefault();
+        if (isLocked(btn)) return;
+        lockBtn(btn);
+        const num = btn.getAttribute('data-num');
+        closePaymentPasswordInput.value += num;
+        try { cheaksound1.play(); } catch (error) { console.warn('Audio play failed:', error); }
+        btn.style.opacity = '0.6';
+        clearTimeout(buttonLockTimer);
+        buttonLockTimer = setTimeout(() => btn.style.opacity = '1', 80);
+        if (closePaymentPasswordInput.value.length === 4) {
+            verifyClosePaymentPassword();
+        }
+    }
     closePaymentNumpadBtns.forEach(btn => {
-        btn.addEventListener('mousedown', (e) => {
-            e.preventDefault();
-            if (isButtonLocked) return;
-            
-            isButtonLocked = true;
-            const num = btn.getAttribute('data-num');
-            closePaymentPasswordInput.value += num;
-            
-            // 音を再生
-            try {
-                cheaksound1.play();
-            } catch (error) {
-                console.warn('Audio play failed:', error);
-            }
-            
-            // ボタンを無効化して視覚的なフィードバック
-            btn.style.opacity = '0.6';
-            
-            // 一定時間後にロック解除
-            buttonLockTimer = setTimeout(() => {
-                isButtonLocked = false;
-                btn.style.opacity = '1';
-                
-                // パスワードが4桁入力されたら自動的に検証
-                if (closePaymentPasswordInput.value.length === 4) {
-                    verifyClosePaymentPassword();
-                }
-            }, 300);
-        });
-        
-        btn.addEventListener('mouseup', (e) => {
-            e.preventDefault();
-            btn.style.opacity = '1';
-        });
-        
-        btn.addEventListener('mouseleave', (e) => {
-            e.preventDefault();
-            btn.style.opacity = '1';
-        });
-        
-        // タッチデバイス対応
-        btn.addEventListener('touchstart', (e) => {
-            e.preventDefault();
-            if (isButtonLocked) return;
-            
-            isButtonLocked = true;
-            const num = btn.getAttribute('data-num');
-            closePaymentPasswordInput.value += num;
-            
-            try {
-                cheaksound1.play();
-            } catch (error) {
-                console.warn('Audio play failed:', error);
-            }
-            
-            btn.style.opacity = '0.6';
-            
-            buttonLockTimer = setTimeout(() => {
-                isButtonLocked = false;
-                btn.style.opacity = '1';
-                
-                // パスワードが4桁入力されたら自動的に検証
-                if (closePaymentPasswordInput.value.length === 4) {
-                    verifyClosePaymentPassword();
-                }
-            }, 300);
-        });
-        
-        btn.addEventListener('touchend', (e) => {
-            e.preventDefault();
-            btn.style.opacity = '1';
-        });
+        btn.addEventListener('mousedown', (e) => pressKey(btn, e));
+        btn.addEventListener('mouseup', (e) => { e.preventDefault(); btn.style.opacity = '1'; });
+        btn.addEventListener('mouseleave', (e) => { e.preventDefault(); btn.style.opacity = '1'; });
+        btn.addEventListener('touchstart', (e) => pressKey(btn, e));
+        btn.addEventListener('touchend', (e) => { e.preventDefault(); btn.style.opacity = '1'; });
     });
     
-    // 削除ボタンの処理
     if (closePaymentNumpadDelete) {
-        closePaymentNumpadDelete.addEventListener('mousedown', (e) => {
+        function pressDelete(e) {
             e.preventDefault();
-            if (isButtonLocked) return;
-            
-            isButtonLocked = true;
+            if (isLocked(closePaymentNumpadDelete)) return;
+            lockBtn(closePaymentNumpadDelete);
             const currentValue = closePaymentPasswordInput.value;
             if (currentValue.length > 0) {
                 closePaymentPasswordInput.value = currentValue.slice(0, -1);
-                try {
-                    cheaksound3.play();
-                } catch (error) {
-                    console.warn('Audio play failed:', error);
-                }
+                try { cheaksound3.play(); } catch (error) { console.warn('Audio play failed:', error); }
             }
-            
             closePaymentNumpadDelete.style.opacity = '0.6';
-            
-            buttonLockTimer = setTimeout(() => {
-                isButtonLocked = false;
-                closePaymentNumpadDelete.style.opacity = '1';
-            }, 300);
-        });
-        
-        closePaymentNumpadDelete.addEventListener('mouseup', (e) => {
-            e.preventDefault();
-            closePaymentNumpadDelete.style.opacity = '1';
-        });
-        
-        closePaymentNumpadDelete.addEventListener('mouseleave', (e) => {
-            e.preventDefault();
-            closePaymentNumpadDelete.style.opacity = '1';
-        });
-        
-        // タッチデバイス対応
-        closePaymentNumpadDelete.addEventListener('touchstart', (e) => {
-            e.preventDefault();
-            if (isButtonLocked) return;
-            
-            isButtonLocked = true;
-            const currentValue = closePaymentPasswordInput.value;
-            if (currentValue.length > 0) {
-                closePaymentPasswordInput.value = currentValue.slice(0, -1);
-                try {
-                    cheaksound3.play();
-                } catch (error) {
-                    console.warn('Audio play failed:', error);
-                }
-            }
-            
-            closePaymentNumpadDelete.style.opacity = '0.6';
-            
-            buttonLockTimer = setTimeout(() => {
-                isButtonLocked = false;
-                closePaymentNumpadDelete.style.opacity = '1';
-            }, 300);
-        });
-        
-        closePaymentNumpadDelete.addEventListener('touchend', (e) => {
-            e.preventDefault();
-            closePaymentNumpadDelete.style.opacity = '1';
-        });
+            clearTimeout(buttonLockTimer);
+            buttonLockTimer = setTimeout(() => closePaymentNumpadDelete.style.opacity = '1', 80);
+        }
+        closePaymentNumpadDelete.addEventListener('mousedown', pressDelete);
+        closePaymentNumpadDelete.addEventListener('mouseup', (e) => { e.preventDefault(); closePaymentNumpadDelete.style.opacity = '1'; });
+        closePaymentNumpadDelete.addEventListener('mouseleave', (e) => { e.preventDefault(); closePaymentNumpadDelete.style.opacity = '1'; });
+        closePaymentNumpadDelete.addEventListener('touchstart', pressDelete);
+        closePaymentNumpadDelete.addEventListener('touchend', (e) => { e.preventDefault(); closePaymentNumpadDelete.style.opacity = '1'; });
     }
 }
 
@@ -1941,6 +1991,13 @@ function verifyClosePaymentPassword() {
     if (closePaymentPassword === DEFAULT_ADMIN_PASSWORD) {
         // パスワードが正しい場合
         cheaksound5.play(); // 成功音
+        
+        // 売上を記録
+        if (currentOrder) {
+            recordSale(currentOrder.item, currentOrder.quantity);
+        }
+        totalVisitors++;
+        saveTotalVisitors();
         
         // モーダルを閉じる
         setTimeout(() => {
@@ -1953,8 +2010,6 @@ function verifyClosePaymentPassword() {
             currentOrder = null; // 注文情報をリセット
         }, 300);
     } else {
-        // パスワードが間違っている場合
-        alert('パスワードが正しくありません。');
         document.getElementById('closePaymentPassword').value = '';
     }
 }
@@ -2133,7 +2188,10 @@ const translations = {
         'save': '保存',
         'cancel': 'キャンセル',
         'payment_completed': '決済完了',
-        'delete': '削除'
+        'delete': '削除',
+        'sales': '売上管理',
+        'sales_count': '売上個数',
+        'reset': 'リセット'
     },
     'ja-hiragana': {
         'menu': 'メニュー',
@@ -2168,7 +2226,10 @@ const translations = {
         'save': 'ほぞん',
         'cancel': 'キャンセル',
         'payment_completed': 'けっさい かんりょう',
-        'delete': 'さくじょ'
+        'delete': 'さくじょ',
+        'sales': 'うりあげ かんり',
+        'sales_count': 'うりあげ こすう',
+        'reset': 'りせっと'
     },
     en: {
         'menu': 'Menu',
@@ -2203,7 +2264,10 @@ const translations = {
         'save': 'Save',
         'cancel': 'Cancel',
         'payment_completed': 'Payment Complete',
-        'delete': 'Delete'
+        'delete': 'Delete',
+        'sales': 'Sales Management',
+        'sales_count': 'Sales Count',
+        'reset': 'Reset'
     }
 };
 
@@ -2278,7 +2342,192 @@ document.addEventListener('DOMContentLoaded', () => {
         siteTitle = savedTitle;
         updateSiteTitle();
     }
+
+    // マニュアルを開く
+    const openManualBtn = document.getElementById('openManualBtn');
+    if (openManualBtn) {
+        openManualBtn.addEventListener('click', () => {
+            window.open('manual.html', '_blank');
+        });
+    }
+
+    // 売上ページを開く
+    const openSalesBtn = document.getElementById('openSalesBtn');
+    if (openSalesBtn) {
+        openSalesBtn.addEventListener('click', () => {
+            window.open('sales.html', '_blank');
+        });
+    }
+
+    // ズームコントロール
+    let zoomLevel = parseInt(localStorage.getItem('zoomLevel')) || 100;
+    const zoomInBtn = document.getElementById('zoomInBtn');
+    const zoomOutBtn = document.getElementById('zoomOutBtn');
+    const zoomResetBtn = document.getElementById('zoomResetBtn');
+    const zoomDisplay = document.getElementById('zoomLevelDisplay');
+
+    function applyZoom(level) {
+        zoomLevel = Math.max(50, Math.min(200, level));
+        document.body.style.zoom = zoomLevel + '%';
+        if (zoomDisplay) zoomDisplay.textContent = zoomLevel + '%';
+        localStorage.setItem('zoomLevel', zoomLevel);
+    }
+
+    if (zoomInBtn) zoomInBtn.addEventListener('click', () => applyZoom(zoomLevel + 10));
+    if (zoomOutBtn) zoomOutBtn.addEventListener('click', () => applyZoom(zoomLevel - 10));
+    if (zoomResetBtn) zoomResetBtn.addEventListener('click', () => applyZoom(100));
+
+    // 保存されたズームを適用
+    applyZoom(zoomLevel);
+
+    // スライド管理UI
+    renderSlideList();
+    populateSlideCategorySelect();
+
+    const addSlideBtn = document.getElementById('addSlideBtn');
+
+    if (addSlideBtn) {
+        addSlideBtn.addEventListener('click', () => {
+            document.getElementById('slideEditCategory').value = '';
+            document.getElementById('slideEditTitle').value = '';
+            document.getElementById('slideEditSubtitle').value = '';
+            document.getElementById('slideEditImagePreview').src = '';
+            document.getElementById('slideEditImagePreview').style.display = 'none';
+            document.querySelector('#slideEditImageUpload .upload-placeholder').style.display = 'block';
+            document.getElementById('slideEditForm').dataset.slideIndex = '-1';
+            document.getElementById('slideEditModal').classList.add('active');
+        });
+    }
+
+    // スライド編集フォーム
+    const slideEditForm = document.getElementById('slideEditForm');
+    if (slideEditForm) {
+        slideEditForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const idx = parseInt(slideEditForm.dataset.slideIndex);
+            const categoryKey = document.getElementById('slideEditCategory').value;
+            const title = document.getElementById('slideEditTitle').value;
+            const subtitle = document.getElementById('slideEditSubtitle').value;
+            const image = document.getElementById('slideEditImagePreview').src || DEFAULT_IMAGE;
+            const slide = { categoryKey: categoryKey || '', title, subtitle, image };
+
+            if (idx === -1) {
+                slideData.push(slide);
+            } else {
+                slideData[idx] = slide;
+            }
+            saveSlideData();
+            renderSlideList();
+            renderSlideshow();
+            document.getElementById('slideEditModal').classList.remove('active');
+        });
+    }
+
+    // スライド編集モーダル閉じる
+    const closeSlideEditModal = document.getElementById('closeSlideEditModal');
+    if (closeSlideEditModal) {
+        closeSlideEditModal.addEventListener('click', () => {
+            document.getElementById('slideEditModal').classList.remove('active');
+        });
+    }
+
+    // スライド削除
+    const deleteSlideBtn = document.getElementById('deleteSlideBtn');
+    if (deleteSlideBtn) {
+        deleteSlideBtn.addEventListener('click', () => {
+            const idx = parseInt(document.getElementById('slideEditForm').dataset.slideIndex);
+            if (idx >= 0 && confirm('このスライドを削除しますか？')) {
+                slideData.splice(idx, 1);
+                saveSlideData();
+                renderSlideList();
+                renderSlideshow();
+                document.getElementById('slideEditModal').classList.remove('active');
+            }
+        });
+    }
+
+    // カテゴリ連携選択変更時にタイトル・画像を自動反映
+    const slideEditCategory = document.getElementById('slideEditCategory');
+    if (slideEditCategory) {
+        slideEditCategory.addEventListener('change', () => {
+            const key = slideEditCategory.value;
+            if (key && categoryData[key]) {
+                const cat = categoryData[key];
+                document.getElementById('slideEditTitle').value = cat.name || '';
+                document.getElementById('slideEditSubtitle').value = cat.description || '';
+                if (cat.image) {
+                    document.getElementById('slideEditImagePreview').src = cat.image;
+                    document.getElementById('slideEditImagePreview').style.display = 'block';
+                    document.querySelector('#slideEditImageUpload .upload-placeholder').style.display = 'none';
+                }
+            }
+        });
+    }
+
+    setupImageUpload('slideEditImageUpload', 'slideEditImageFile', 'slideEditImagePreview');
 });
+
+function populateSlideCategorySelect() {
+    const select = document.getElementById('slideEditCategory');
+    if (!select) return;
+    select.innerHTML = '<option value="">（カスタムスライド）</option>';
+    Object.entries(categoryData).forEach(([key, data]) => {
+        if (key === 'all') return;
+        const opt = document.createElement('option');
+        opt.value = key;
+        opt.textContent = data.name || key;
+        select.appendChild(opt);
+    });
+}
+
+function renderSlideList() {
+    const container = document.getElementById('slideList');
+    if (!container) return;
+    container.innerHTML = '';
+    slideData.forEach((slide, i) => {
+        const catName = slide.categoryKey && categoryData[slide.categoryKey]
+            ? categoryData[slide.categoryKey].name || slide.categoryKey
+            : null;
+        const div = document.createElement('div');
+        div.style.cssText = 'display: flex; align-items: center; gap: 10px; padding: 10px; background: #f9f9f9; border: 1px solid #ddd; border-radius: 6px;';
+        div.innerHTML = `
+            <img src="${slide.image || DEFAULT_IMAGE}" style="width: 50px; height: 50px; object-fit: cover; border-radius: 4px; flex-shrink: 0;">
+            <div style="flex: 1; min-width: 0;">
+                <strong style="font-size: 14px;">${slide.title || '（無題）'}</strong>
+                ${slide.subtitle ? `<br><span style="font-size: 12px; color: #888;">${slide.subtitle}</span>` : ''}
+                ${catName ? `<br><span style="font-size: 11px; color: #4a90d9;">🔗 ${catName}</span>` : ''}
+            </div>
+            <button class="btn btn-edit slide-edit-btn" data-index="${i}" style="font-size: 11px; padding: 4px 8px; flex-shrink: 0;">編集</button>
+            <button class="btn btn-danger slide-del-btn" data-index="${i}" style="font-size: 11px; padding: 4px 8px; flex-shrink: 0;">×</button>
+        `;
+        container.appendChild(div);
+    });
+    document.querySelectorAll('.slide-edit-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const i = parseInt(btn.dataset.index);
+            const slide = slideData[i];
+            document.getElementById('slideEditCategory').value = slide.categoryKey || '';
+            document.getElementById('slideEditTitle').value = slide.title || '';
+            document.getElementById('slideEditSubtitle').value = slide.subtitle || '';
+            document.getElementById('slideEditImagePreview').src = slide.image || DEFAULT_IMAGE;
+            document.getElementById('slideEditImagePreview').style.display = 'block';
+            document.querySelector('#slideEditImageUpload .upload-placeholder').style.display = 'none';
+            document.getElementById('slideEditForm').dataset.slideIndex = i;
+            document.getElementById('slideEditModal').classList.add('active');
+        });
+    });
+    document.querySelectorAll('.slide-del-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const i = parseInt(btn.dataset.index);
+            if (confirm('このスライドを削除しますか？')) {
+                slideData.splice(i, 1);
+                saveSlideData();
+                renderSlideList();
+                renderSlideshow();
+            }
+        });
+    });
+}
 
 // 言語を変更
 function changeLanguage(lang) {
@@ -2470,7 +2719,10 @@ async function saveDataToFile(fileName = 'menu_data') {
     const data = {
         menuItems: JSON.parse(JSON.stringify(menuItems)),
         categories: JSON.parse(JSON.stringify(categoryData)),
-        siteTitle: siteTitle
+        siteTitle: siteTitle,
+        totalVisitors: totalVisitors,
+        salesData: salesData,
+        slideData: slideData
     };
     
     // メニューアイテムの画像を取得してZIPに追加
@@ -2618,6 +2870,19 @@ async function loadDataFromFile(e) {
                 localStorage.setItem('siteTitle', siteTitle);
                 updateSiteTitle();
             }
+            if (data.totalVisitors !== undefined) {
+                totalVisitors = data.totalVisitors;
+                localStorage.setItem('totalVisitors', totalVisitors);
+                updateVisitorDisplay();
+            }
+            if (data.salesData) {
+                salesData = data.salesData;
+                localStorage.setItem('salesData', JSON.stringify(salesData));
+            }
+            if (data.slideData) {
+                slideData = data.slideData;
+                localStorage.setItem('slideData', JSON.stringify(slideData));
+            }
         } else if (file.name.endsWith('.json')) {
             // JSONファイルの読み込み（後方互換性）
             const reader = new FileReader();
@@ -2636,6 +2901,19 @@ async function loadDataFromFile(e) {
                     localStorage.setItem('siteTitle', siteTitle);
                     updateSiteTitle();
                 }
+                if (data.totalVisitors !== undefined) {
+                    totalVisitors = data.totalVisitors;
+                    localStorage.setItem('totalVisitors', totalVisitors);
+                    updateVisitorDisplay();
+                }
+                if (data.salesData) {
+                    salesData = data.salesData;
+                    localStorage.setItem('salesData', JSON.stringify(salesData));
+                }
+                if (data.slideData) {
+                    slideData = data.slideData;
+                    localStorage.setItem('slideData', JSON.stringify(slideData));
+                }
             };
             reader.readAsText(file);
         } else {
@@ -2647,7 +2925,8 @@ async function loadDataFromFile(e) {
         renderCategoryShowcase();
         renderMenuItems('all');
         renderMenuList();
-        // loadCategoriesToForm(); // 関数が存在しないためコメントアウト
+        renderSlideList();
+        populateSlideCategorySelect();
         updateUIText();
         alert('データの読み込みが完了しました！');
     } catch (error) {

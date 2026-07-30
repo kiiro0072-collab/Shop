@@ -29,6 +29,15 @@
         </nav>
     </header>
     <main class="container">
+        <!-- スライドショー -->
+        <section class="slideshow-section">
+            <div class="slideshow-container" id="slideshowContainer">
+                <div class="slideshow-track" id="slideshowTrack">
+                    <!-- スライドが動的に挿入されます -->
+                </div>
+                <div class="slideshow-dots" id="slideshowDots"></div>
+            </div>
+        </section>
         <!-- カテゴリセクション -->
         <section class="featured-section">
             <div class="category-showcase" id="categoryShowcase">
@@ -71,12 +80,17 @@
         <div class="payment-completed-content">
             <button class="close-btn" id="closePaymentCompletedBtn">&times;</button>
             <h2 id="paymentCompletedText">決済完了</h2>
+            <p style="font-size: 20px; color: #333; margin-top: 15px;">ありがとうございました！</p>
         </div>
     </div>
     <div id="paymentComplete" class="payment-complete">
-        <div class="payment-complete-content">
-            <h2 id="paymentWaitingMessage">商品を受け取るまで<br>お待ちください</h2>
-            <p id="orderConfirmMessage"></p>
+        <div class="payment-complete-content ticket">
+            <div class="ticket-header">🎫</div>
+            <h2 class="ticket-thanks">ご注文ありがとうございます！</h2>
+            <div class="ticket-number-label">受付番号</div>
+            <div class="ticket-number" id="ticketNumber">A-023</div>
+            <p class="ticket-step">② 商品を受け取りと会計をしてください。</p>
+            <p class="ticket-warning">決済はまだ完了してません！</p>
             <div class="payment-complete-actions">
                 <button class="btn btn-primary" id="callStaffBtnPayment">店員呼び出し</button>
                 <button class="btn btn-primary" id="closePaymentWithPasswordBtn">決済完了</button>
@@ -228,7 +242,7 @@
                         <label>画像</label>
                         <div class="image-upload-area" id="newMenuImageUpload">
                             <div class="upload-placeholder">
-                                <p>画像をドラッグ＆ドロップ</p>
+                                <p>画像をアップロードする</p>
                                 <p>または</p>
                                 <input type="file" id="newMenuImageFile" accept="image/*" hidden>
                                 <a href="#" class="upload-link">ファイルを選択</a>
@@ -275,7 +289,7 @@
                                 <label>画像</label>
                                 <div class="image-upload-area" id="newCategoryImageUpload">
                                     <div class="upload-placeholder">
-                                        <p>画像をドラッグ＆ドロップ</p>
+                                        <p>画像をアップロードする</p>
                                         <p>または</p>
                                         <input type="file" id="newCategoryImageFile" accept="image/*" hidden>
                                         <a href="#" class="upload-link">ファイルを選択</a>
@@ -299,7 +313,19 @@
             <!-- 設定タブ -->
             <div id="settings" class="admin-tab-content">
                 <h3>設定</h3>
-                
+
+                <!-- 統計情報 -->
+                <div style="display: flex; gap: 20px; margin-bottom: 30px;">
+                    <div style="flex: 1; background: #fff3cd; border: 2px solid #ffc107; border-radius: 8px; padding: 15px; text-align: center;">
+                        <p style="font-size: 12px; color: #888; margin: 0;">売上数</p>
+                        <p id="visitorCount" style="font-size: 36px; font-weight: bold; color: #e67e22; margin: 5px 0 0 0;">0</p>
+                    </div>
+                    <div style="flex: 1; background: #e8f5e9; border: 2px solid #4caf50; border-radius: 8px; padding: 15px; text-align: center;">
+                        <p style="font-size: 12px; color: #888; margin: 0;">総売上</p>
+                        <p id="totalSalesDisplay" style="font-size: 36px; font-weight: bold; color: #2ecc71; margin: 5px 0 0 0;">¥0</p>
+                    </div>
+                </div>
+
                 <!-- タイトル変更 -->
                 <div style="margin-bottom: 30px;">
                     <h4>タイトル変更</h4>
@@ -320,6 +346,37 @@
                         <input type="file" id="loadFileInput" accept=".zip,.json" style="display: none;">
                         <button class="btn btn-primary" id="loadFileBtn">ファイル読み込み</button>
                     </div>
+                </div>
+
+                <!-- マニュアル -->
+                <div style="margin-top: 30px;">
+                    <h4>マニュアル</h4>
+                    <button class="btn btn-primary" id="openManualBtn" style="margin-top: 10px;">📋 店員用マニュアルを開く</button>
+                </div>
+
+                <!-- 売上管理 -->
+                <div style="margin-top: 30px;">
+                    <h4>売上管理</h4>
+                    <button class="btn btn-primary" id="openSalesBtn" style="margin-top: 10px; background-color: #2ecc71;">📊 売上ページを開く</button>
+                </div>
+
+                <!-- ズーム設定 -->
+                <div style="margin-top: 30px;">
+                    <h4>ズームレベル</h4>
+                    <div style="display: flex; align-items: center; gap: 15px; margin-top: 10px;">
+                        <button class="btn btn-primary" id="zoomOutBtn" style="font-size: 20px; width: 44px; height: 44px;">−</button>
+                        <span id="zoomLevelDisplay" style="font-size: 18px; font-weight: bold; min-width: 60px; text-align: center;">100%</span>
+                        <button class="btn btn-primary" id="zoomInBtn" style="font-size: 20px; width: 44px; height: 44px;">+</button>
+                        <button class="btn" id="zoomResetBtn" style="background: #95a5a6; color: #fff; padding: 8px 16px;">リセット</button>
+                    </div>
+                </div>
+
+                <!-- スライドショー設定 -->
+                <div style="margin-top: 30px;">
+                    <h4>スライドショー設定</h4>
+                    <p style="font-size: 12px; color: #888; margin-bottom: 10px;">カテゴリから自動生成されます。追加・削除・編集が可能です。</p>
+                    <div id="slideList" style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 15px;"></div>
+                    <button class="btn btn-primary" id="addSlideBtn">スライド追加</button>
                 </div>
             </div>
         </div>
@@ -357,7 +414,7 @@
                     <label>画像</label>
                     <div class="image-upload-area" id="editCategoryImageUpload">
                         <div class="upload-placeholder">
-                            <p>画像をドラッグ＆ドロップ</p>
+                            <p>画像をアップロードする</p>
                             <p>または</p>
                             <input type="file" id="editCategoryImageFile" accept="image/*" hidden>
                             <a href="#" class="upload-link">ファイルを選択</a>
@@ -409,7 +466,7 @@
                     <label>画像</label>
                     <div class="image-upload-area" id="editMenuImageUpload">
                         <div class="upload-placeholder">
-                            <p>画像をドラッグ＆ドロップ</p>
+                            <p>画像をアップロードする</p>
                             <p>または</p>
                             <input type="file" id="editMenuImageFile" accept="image/*" hidden>
                             <a href="#" class="upload-link">ファイルを選択</a>
@@ -438,6 +495,48 @@
         </div>
     </div>
 
+    <!-- スライド編集モーダル -->
+    <div id="slideEditModal" class="modal">
+        <div class="modal-content modal-edit">
+            <div class="modal-header">
+                <h2>スライド編集</h2>
+                <button class="close-btn" id="closeSlideEditModal">&times;</button>
+            </div>
+            <form id="slideEditForm" class="admin-form">
+                <div class="form-group">
+                    <label for="slideEditCategory">カテゴリ連携</label>
+                    <select id="slideEditCategory">
+                        <option value="">（カスタムスライド）</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="slideEditTitle">タイトル</label>
+                    <input type="text" id="slideEditTitle" required>
+                </div>
+                <div class="form-group">
+                    <label for="slideEditSubtitle">サブタイトル</label>
+                    <input type="text" id="slideEditSubtitle">
+                </div>
+                <div class="form-group">
+                    <label>画像</label>
+                    <div class="image-upload-area" id="slideEditImageUpload">
+                        <div class="upload-placeholder">
+                            <p>画像をアップロードする</p>
+                            <p>または</p>
+                            <input type="file" id="slideEditImageFile" accept="image/*" hidden>
+                            <a href="#" class="upload-link">ファイルを選択</a>
+                        </div>
+                        <img id="slideEditImagePreview" class="image-preview">
+                    </div>
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary">保存</button>
+                    <button type="button" class="btn btn-danger" id="deleteSlideBtn">削除</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- ファイル名入力モーダル -->
     <div id="fileNameModal" class="modal">
         <div class="modal-content modal-edit">
@@ -460,6 +559,7 @@
             </form>
         </div>
     </div>
+    <button id="scrollToTopBtn" title="上に戻る">↑</button>
     <script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.0/umd/index.min.js"></script>
     <script src="script.js"></script>
 </body>
