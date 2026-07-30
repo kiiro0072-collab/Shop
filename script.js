@@ -1953,7 +1953,9 @@ function updateOrderConfirmMessage() {
     }
     
     // 注文詳細を表示
-    const message = `${itemName} × ${quantity}個を注文しました。`;
+    const trans = translations[currentLanguage] || translations.ja;
+    const format = trans.order_confirmed || '{item} × {quantity}個を注文しました。';
+    const message = format.replace('{item}', itemName).replace('{quantity}', quantity);
     document.getElementById('orderConfirmMessage').textContent = message;
 }
 
@@ -2214,7 +2216,16 @@ const translations = {
         'delete': '削除',
         'sales': '売上管理',
         'sales_count': '売上個数',
-        'reset': 'リセット'
+        'reset': 'リセット',
+        'ticket_thanks': 'ご注文ありがとうございます！',
+        'ticket_number': '受付番号',
+        'ticket_step': '② 商品を受け取りと会計をしてください。',
+        'ticket_warning': '決済はまだ完了してません！',
+        'payment_complete_btn': '決済完了',
+        'order_confirmed': '{item} × {quantity}個を注文しました。',
+        'thank_you': 'ありがとうございました！',
+        'close_payment_title': '決済を完了する',
+        'close_payment_desc': '決済を完了するには店員にパスワードを入れてもらってください'
     },
     'ja-hiragana': {
         'menu': 'メニュー',
@@ -2252,7 +2263,16 @@ const translations = {
         'delete': 'さくじょ',
         'sales': 'うりあげ かんり',
         'sales_count': 'うりあげ こすう',
-        'reset': 'りせっと'
+        'reset': 'りせっと',
+        'ticket_thanks': 'ごちゅうもん ありがとうございます！',
+        'ticket_number': 'うけつけ ばんごう',
+        'ticket_step': '② しょうひんを うけとりとかいけいを してください。',
+        'ticket_warning': 'けっさいは まだ かんりょう してません！',
+        'payment_complete_btn': 'けっさいかんりょう',
+        'order_confirmed': '{item} × {quantity}こを ちゅうもんしました。',
+        'thank_you': 'ありがとうございました！',
+        'close_payment_title': 'けっさいを かんりょうする',
+        'close_payment_desc': 'けっさいを かんりょうするには てんいんに ぱすわーどを いれてもらってください'
     },
     en: {
         'menu': 'Menu',
@@ -2290,7 +2310,16 @@ const translations = {
         'delete': 'Delete',
         'sales': 'Sales Management',
         'sales_count': 'Sales Count',
-        'reset': 'Reset'
+        'reset': 'Reset',
+        'ticket_thanks': 'Thank you for your order!',
+        'ticket_number': 'Reception Number',
+        'ticket_step': '② Please pick up your product and proceed to payment.',
+        'ticket_warning': 'Payment is not yet complete!',
+        'payment_complete_btn': 'Complete Payment',
+        'order_confirmed': '{item} × {quantity} ordered.',
+        'thank_you': 'Thank you very much!',
+        'close_payment_title': 'Complete Payment',
+        'close_payment_desc': 'Please have the staff enter the password to complete payment.'
     }
 };
 
@@ -2672,6 +2701,32 @@ function updateUIText() {
     numpadDeleteButtons.forEach(btn => {
         btn.textContent = trans.delete || '削除';
     });
+    
+    // チケット画面のテキストを更新
+    const ticketThanks = document.querySelector('.ticket-thanks');
+    if (ticketThanks) ticketThanks.textContent = trans.ticket_thanks || 'ご注文ありがとうございます！';
+    const ticketNumberLabel = document.querySelector('.ticket-number-label');
+    if (ticketNumberLabel) ticketNumberLabel.textContent = trans.ticket_number || '受付番号';
+    const ticketStep = document.querySelector('.ticket-step');
+    if (ticketStep) ticketStep.textContent = trans.ticket_step || '② 商品を受け取りと会計をしてください。';
+    const ticketWarning = document.querySelector('.ticket-warning');
+    if (ticketWarning) ticketWarning.textContent = trans.ticket_warning || '決済はまだ完了してません！';
+    const paymentCompleteBtn = document.getElementById('closePaymentWithPasswordBtn');
+    if (paymentCompleteBtn) paymentCompleteBtn.textContent = trans.payment_complete_btn || '決済完了';
+    const paymentCallStaffBtn2 = document.getElementById('callStaffBtnPayment');
+    if (paymentCallStaffBtn2) paymentCallStaffBtn2.textContent = trans.call_staff || '店員呼び出し';
+    
+    // 決済完了ポップアップのテキスト
+    const paymentCompletedText = document.getElementById('paymentCompletedText');
+    if (paymentCompletedText) paymentCompletedText.textContent = trans.payment_completed || '決済完了';
+    const paymentCompletedThanks = document.querySelector('.payment-completed-content p');
+    if (paymentCompletedThanks) paymentCompletedThanks.textContent = trans.thank_you || 'ありがとうございました！';
+    
+    // パスワードモーダルのテキスト
+    const closePaymentTitle = document.querySelector('#closePaymentPasswordModal .modal-header h2');
+    if (closePaymentTitle) closePaymentTitle.textContent = trans.close_payment_title || '決済を完了する';
+    const closePaymentDesc = document.querySelector('#closePaymentPasswordModal .order-confirm-message p strong');
+    if (closePaymentDesc) closePaymentDesc.textContent = trans.close_payment_desc || '決済を完了するには店員にパスワードを入れてもらってください';
     
     // 注文確認メッセージを更新
     updateOrderConfirmMessage();
