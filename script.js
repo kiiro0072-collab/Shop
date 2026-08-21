@@ -548,25 +548,14 @@ function setupNumpad() {
             lockBtn(btn);
             const num = btn.getAttribute('data-num');
             adminPasswordInput.value += num;
-            try { new Audio("./sound/決定ボタンを押す31.mp3").play(); } catch (error) { console.warn('Audio play failed:', error); }
-            btn.style.opacity = '0.6';
-            clearTimeout(buttonLockTimer);
-            buttonLockTimer = setTimeout(() => btn.style.opacity = '1', 80);
         });
-        btn.addEventListener('mouseup', (e) => { e.preventDefault(); btn.style.opacity = '1'; });
-        btn.addEventListener('mouseleave', (e) => { e.preventDefault(); btn.style.opacity = '1'; });
         btn.addEventListener('touchstart', (e) => {
             e.preventDefault();
             if (isLocked(btn)) return;
             lockBtn(btn);
             const num = btn.getAttribute('data-num');
             adminPasswordInput.value += num;
-            try { new Audio("./sound/決定ボタンを押す31.mp3").play() } catch (error) { console.warn('Audio play failed:', error); }
-            btn.style.opacity = '0.6';
-            clearTimeout(buttonLockTimer);
-            buttonLockTimer = setTimeout(() => btn.style.opacity = '1', 80);
         });
-        btn.addEventListener('touchend', (e) => { e.preventDefault(); btn.style.opacity = '1'; });
     });
     
     if (numpadDelete) {
@@ -577,14 +566,8 @@ function setupNumpad() {
             const currentValue = adminPasswordInput.value;
             if (currentValue.length > 0) {
                 adminPasswordInput.value = currentValue.slice(0, -1);
-                try { cheaksound3.play(); } catch (error) { console.warn('Audio play failed:', error); }
             }
-            numpadDelete.style.opacity = '0.6';
-            clearTimeout(buttonLockTimer);
-            buttonLockTimer = setTimeout(() => numpadDelete.style.opacity = '1', 80);
         });
-        numpadDelete.addEventListener('mouseup', (e) => { e.preventDefault(); numpadDelete.style.opacity = '1'; });
-        numpadDelete.addEventListener('mouseleave', (e) => { e.preventDefault(); numpadDelete.style.opacity = '1'; });
         numpadDelete.addEventListener('touchstart', (e) => {
             e.preventDefault();
             if (isLocked(numpadDelete)) return;
@@ -592,13 +575,8 @@ function setupNumpad() {
             const currentValue = adminPasswordInput.value;
             if (currentValue.length > 0) {
                 adminPasswordInput.value = currentValue.slice(0, -1);
-                try { new Audio("./sound/決定ボタンを押す31.mp3").play(); } catch (error) { console.warn('Audio play failed:', error); }
             }
-            numpadDelete.style.opacity = '0.6';
-            clearTimeout(buttonLockTimer);
-            buttonLockTimer = setTimeout(() => numpadDelete.style.opacity = '1', 80);
         });
-        numpadDelete.addEventListener('touchend', (e) => { e.preventDefault(); numpadDelete.style.opacity = '1'; });
     }
 }
 
@@ -1971,20 +1949,13 @@ function setupClosePaymentNumpad() {
         lockBtn(btn);
         const num = btn.getAttribute('data-num');
         closePaymentPasswordInput.value += num;
-        try { cheaksound1.play(); } catch (error) { console.warn('Audio play failed:', error); }
-        btn.style.opacity = '0.6';
-        clearTimeout(buttonLockTimer);
-        buttonLockTimer = setTimeout(() => btn.style.opacity = '1', 80);
         if (closePaymentPasswordInput.value.length === 4) {
             verifyClosePaymentPassword();
         }
     }
     closePaymentNumpadBtns.forEach(btn => {
         btn.addEventListener('mousedown', (e) => pressKey(btn, e));
-        btn.addEventListener('mouseup', (e) => { e.preventDefault(); btn.style.opacity = '1'; });
-        btn.addEventListener('mouseleave', (e) => { e.preventDefault(); btn.style.opacity = '1'; });
         btn.addEventListener('touchstart', (e) => pressKey(btn, e));
-        btn.addEventListener('touchend', (e) => { e.preventDefault(); btn.style.opacity = '1'; });
     });
     
     if (closePaymentNumpadDelete) {
@@ -1995,17 +1966,10 @@ function setupClosePaymentNumpad() {
             const currentValue = closePaymentPasswordInput.value;
             if (currentValue.length > 0) {
                 closePaymentPasswordInput.value = currentValue.slice(0, -1);
-                try { cheaksound3.play(); } catch (error) { console.warn('Audio play failed:', error); }
             }
-            closePaymentNumpadDelete.style.opacity = '0.6';
-            clearTimeout(buttonLockTimer);
-            buttonLockTimer = setTimeout(() => closePaymentNumpadDelete.style.opacity = '1', 80);
         }
         closePaymentNumpadDelete.addEventListener('mousedown', pressDelete);
-        closePaymentNumpadDelete.addEventListener('mouseup', (e) => { e.preventDefault(); closePaymentNumpadDelete.style.opacity = '1'; });
-        closePaymentNumpadDelete.addEventListener('mouseleave', (e) => { e.preventDefault(); closePaymentNumpadDelete.style.opacity = '1'; });
         closePaymentNumpadDelete.addEventListener('touchstart', pressDelete);
-        closePaymentNumpadDelete.addEventListener('touchend', (e) => { e.preventDefault(); closePaymentNumpadDelete.style.opacity = '1'; });
     }
 }
 
